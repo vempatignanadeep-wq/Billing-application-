@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do Cart</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;background:linear-gradient(135deg,#667eea,#764ba2)}
+.container{width:100%;max-width:500px;background:white;padding:25px;border-radius:18px;box-shadow:0 15px 40px rgba(0,0,0,.25);transition:transform .3s ease,box-shadow .3s ease}
+.container:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+h1{text-align:center;color:#333;margin-bottom:20px}
+.input-area{display:flex;gap:10px}
+#taskInput{flex:1;padding:12px;border:2px solid #ddd;border-radius:8px;outline:none;font-size:16px;transition:border-color .3s,box-shadow .3s}
+#taskInput:focus{border-color:#667eea;box-shadow:0 0 8px rgba(102,126,234,.3)}
+button{cursor:pointer;transition:transform .2s,opacity .2s}
+button:hover{transform:scale(1.05)}
+.add-btn{padding:12px 18px;border:none;border-radius:8px;background:#667eea;color:white;font-size:16px}
+#taskList{list-style:none;margin-top:20px}
+.task{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:10px;background:#f4f4f4;border-radius:8px;animation:taskIn .4s ease;transition:transform .25s,background .25s}
+.task:hover{transform:translateX(5px);background:#e9e9ff}
+.task-text{flex:1;cursor:pointer;word-break:break-word}
+.task.completed .task-text{text-decoration:line-through;color:#999}
+.delete-btn{border:none;background:#ff4757;color:white;padding:7px 10px;border-radius:6px}
+.bottom-area{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.clear-btn{border:none;background:#333;color:white;padding:8px 12px;border-radius:6px}
+@keyframes taskIn{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+.confetti{position:fixed;top:-20px;width:10px;height:18px;pointer-events:none;z-index:9999;animation:paperFall 2.5s ease-out forwards,paperSpin 1s linear infinite}
+@keyframes paperFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes paperSpin{0%{margin-left:0}50%{margin-left:50px}100%{margin-left:-50px}}
+@media(max-width:600px){body{padding:12px}.container{padding:20px;border-radius:14px}h1{font-size:25px}.input-area{flex-direction:column}.add-btn{width:100%}.task{padding:10px}}
+@media(max-width:350px){.container{padding:15px}h1{font-size:22px}#taskInput{font-size:14px}.bottom-area{flex-direction:column;gap:10px}.clear-btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🛒 My To-Do Cart</h1>
+<div class="input-area">
+<input type="text" id="taskInput" placeholder="Add an item...">
+<button class="add-btn" onclick="addTask()">Add</button>
+</div>
+<ul id="taskList"></ul>
+<div class="bottom-area">
+<span id="taskCount">0 items</span>
+<button class="clear-btn" onclick="clearTasks()">Clear All</button>
+</div>
+</div>
+<script>
+let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+const input=document.getElementById("taskInput"),list=document.getElementById("taskList"),count=document.getElementById("taskCount");
+function displayTasks(){
+ list.innerHTML="";
+ if(tasks.length===0) list.innerHTML='<li style="justify-content:center;color:#999">No items added</li>';
+ tasks.forEach((task,index)=>{
+  const li=document.createElement("li");li.className="task";
+  if(task.completed)li.classList.add("completed");
+  const text=document.createElement("span");text.className="task-text";text.textContent=task.text;
+  text.onclick=()=>{tasks[index].completed=!tasks[index].completed;saveTasks();displayTasks()};
+  const del=document.createElement("button");del.className="delete-btn";del.textContent="Delete";
+  del.onclick=()=>{tasks.splice(index,1);saveTasks();displayTasks()};
+  li.append(text,del);list.appendChild(li);
+ });
+ updateCount();
+}
+function addTask(){
+ const value=input.value.trim();
+ if(!value){alert("Please enter an item!");return}
+ tasks.push({text:value,completed:false});saveTasks();input.value="";displayTasks();createConfetti();input.focus();
+}
+function createConfetti(){
+ const colors=["#ff4757","#ffa502","#2ed573","#1e90ff","#a55eea","#ff6b81"];
+ for(let i=0;i<50;i++){
+  const paper=document.createElement("div");paper.className="confetti";
+  paper.style.left=Math.random()*100+"vw";
+  paper.style.width=Math.random()*8+5+"px";
+  paper.style.height=Math.random()*15+10+"px";
+  paper.style.background=colors[Math.floor(Math.random()*colors.length)];
+  paper.style.animationDelay=Math.random()*.5+"s";
+  document.body.appendChild(paper);
+  setTimeout(()=>paper.remove(),3500);
+ }
+}
+function clearTasks(){
+ if(tasks.length&&confirm("Clear all items?")){tasks=[];saveTasks();displayTasks()}
+}
+function updateCount(){
+ const remaining=tasks.filter(t=>!t.completed).length;
+ count.textContent=remaining+(remaining===1?" item remaining":" items remaining");
+}
+function saveTasks(){localStorage.setItem("tasks",JSON.stringify(tasks))}
+input.addEventListener("keypress",e=>{if(e.key==="Enter")addTask()});
+displayTasks();
+</script>
+</body>
+</html>
